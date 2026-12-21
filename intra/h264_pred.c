@@ -810,8 +810,8 @@ void pred16x16_plane_8_rvv(uint8_t *p_src, ptrdiff_t stride)
     vint16m1_t v = __riscv_vsub_vv_i16m1(v_half2_w, v_half1_w, vl);
     v = __riscv_vmul_vv_i16m1(v, weight, vl);
 
-    vint32m1_t v_sum = __riscv_vand_vx_i32m1(v_sum, 0, vl);
-    vint32m1_t h_sum = __riscv_vand_vx_i32m1(h_sum, 0, vl);
+    vint32m1_t v_sum = __riscv_vmv_v_x_i32m1(0, vl);
+    vint32m1_t h_sum = __riscv_vmv_v_x_i32m1(0, vl);
     v_sum = __riscv_vwredsum_vs_i16m1_i32m1(v, v_sum, vl);
     h_sum = __riscv_vwredsum_vs_i16m1_i32m1(h, h_sum, vl);
 
@@ -823,69 +823,69 @@ void pred16x16_plane_8_rvv(uint8_t *p_src, ptrdiff_t stride)
     // linear combination of H, V, and src
     int32_t a = ((p_src[15 * stride - 1] + p_src[-stride + 15] + 1) << 4) - (7 * (v_sum_scalar + h_sum_scalar));
 
-
-    vint16m1_t weight2 = __riscv_vle16_v_i16m1(weight2_data, 16);
-    vint16m1_t h_weighted = __riscv_vmv_v_x_i16m1(h_sum_scalar, 16);
-    h_weighted = __riscv_vmul_vv_i16m1(h_weighted, weight2, 16);
+    size_t vl16 = __riscv_vsetvl_e16m2(16);
+    vint16m2_t weight2 = __riscv_vle16_v_i16m2(weight2_data, vl16);
+    vint16m2_t h_weighted = __riscv_vmv_v_x_i16m2(h_sum_scalar, vl16);
+    h_weighted = __riscv_vmul_vv_i16m2(h_weighted, weight2, vl16);
 
     for (i = 0; i < 16; i += 8)
     {
-        vint16m1_t result1 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result1 = __riscv_vmax_vx_i16m1(result1, 0, 16);
+        vint16m2_t result1 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result1 = __riscv_vmax_vx_i16m2(result1, 0, vl16);
         a += v_sum_scalar;
 
-        vint16m1_t result2 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result2 = __riscv_vmax_vx_i16m1(result2, 0, 16);
+        vint16m2_t result2 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result2 = __riscv_vmax_vx_i16m2(result2, 0, vl16);
         a += v_sum_scalar;
 
-        vint16m1_t result3 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result3 = __riscv_vmax_vx_i16m1(result3, 0, 16);
+        vint16m2_t result3 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result3 = __riscv_vmax_vx_i16m2(result3, 0, vl16);
         a += v_sum_scalar;
 
-        vint16m1_t result4 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result4 = __riscv_vmax_vx_i16m1(result4, 0, 16);
+        vint16m2_t result4 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result4 = __riscv_vmax_vx_i16m2(result4, 0, vl16);
         a += v_sum_scalar;
 
-        vint16m1_t result5 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result5 = __riscv_vmax_vx_i16m1(result5, 0, 16);
+        vint16m2_t result5 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result5 = __riscv_vmax_vx_i16m2(result5, 0, vl16);
         a += v_sum_scalar;
 
-        vint16m1_t result6 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result6 = __riscv_vmax_vx_i16m1(result6, 0, 16);
+        vint16m2_t result6 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result6 = __riscv_vmax_vx_i16m2(result6, 0, vl16);
         a += v_sum_scalar;
 
-        vint16m1_t result7 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result7 = __riscv_vmax_vx_i16m1(result7, 0, 16);
+        vint16m2_t result7 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result7 = __riscv_vmax_vx_i16m2(result7, 0, vl16);
         a += v_sum_scalar;
 
-        vint16m1_t result8 = __riscv_vadd_vx_i16m1(h_weighted, a, 16);
-        result8 = __riscv_vmax_vx_i16m1(result8, 0, 16);
+        vint16m2_t result8 = __riscv_vadd_vx_i16m2(h_weighted, a, vl16);
+        result8 = __riscv_vmax_vx_i16m2(result8, 0, vl16);
         a += v_sum_scalar;
 
-        vuint8mf2_t result1_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result1), 5, __RISCV_FRM_RDN, 16);
-        vuint8mf2_t result2_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result2), 5, __RISCV_FRM_RDN, 16);
-        vuint8mf2_t result3_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result3), 5, __RISCV_FRM_RDN, 16);
-        vuint8mf2_t result4_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result4), 5, __RISCV_FRM_RDN, 16);
-        vuint8mf2_t result5_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result5), 5, __RISCV_FRM_RDN, 16);
-        vuint8mf2_t result6_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result6), 5, __RISCV_FRM_RDN, 16);
-        vuint8mf2_t result7_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result7), 5, __RISCV_FRM_RDN, 16);
-        vuint8mf2_t result8_n = __riscv_vnclipu_wx_u8mf2(__riscv_vreinterpret_v_i16m1_u16m1(result8), 5, __RISCV_FRM_RDN, 16);
+        vuint8m1_t result1_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result1), 5, __RISCV_VXRM_RDN, vl16);
+        vuint8m1_t result2_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result2), 5, __RISCV_VXRM_RDN, vl16);
+        vuint8m1_t result3_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result3), 5, __RISCV_VXRM_RDN, vl16);
+        vuint8m1_t result4_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result4), 5, __RISCV_VXRM_RDN, vl16);
+        vuint8m1_t result5_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result5), 5, __RISCV_VXRM_RDN, vl16);
+        vuint8m1_t result6_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result6), 5, __RISCV_VXRM_RDN, vl16);
+        vuint8m1_t result7_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result7), 5, __RISCV_VXRM_RDN, vl16);
+        vuint8m1_t result8_n = __riscv_vnclipu_wx_u8m1(__riscv_vreinterpret_v_i16m2_u16m2(result8), 5, __RISCV_VXRM_RDN, vl16);
 
-        __riscv_vse8_v_u8mf2(p_src_iter, result1_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result1_n, vl16);
         p_src_iter += stride;
-        __riscv_vse8_v_u8mf2(p_src_iter, result2_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result2_n, vl16);
         p_src_iter += stride;
-        __riscv_vse8_v_u8mf2(p_src_iter, result3_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result3_n, vl16);
         p_src_iter += stride;
-        __riscv_vse8_v_u8mf2(p_src_iter, result4_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result4_n, vl16);
         p_src_iter += stride;
-        __riscv_vse8_v_u8mf2(p_src_iter, result5_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result5_n, vl16);
         p_src_iter += stride;
-        __riscv_vse8_v_u8mf2(p_src_iter, result6_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result6_n, vl16);
         p_src_iter += stride;
-        __riscv_vse8_v_u8mf2(p_src_iter, result7_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result7_n, vl16);
         p_src_iter += stride;
-        __riscv_vse8_v_u8mf2(p_src_iter, result8_n, 16);
+        __riscv_vse8_v_u8m1(p_src_iter, result8_n, vl16);
         p_src_iter += stride;
     }
 
